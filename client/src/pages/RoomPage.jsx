@@ -16,7 +16,7 @@ const sections = [
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "files", label: "Files", icon: FolderOpen },
   { id: "code", label: "Code", icon: Code2 },
-  { id: "participants", label: "Participants", icon: UsersRound },
+  { id: "participants", label: "People", icon: UsersRound },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -67,14 +67,19 @@ export function RoomPage() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not download file"); }
   };
   const copyInvite = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}/?join=${code}`);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/?join=${code}`);
+      setCopied(true);
+      setError("");
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Could not copy the invite link. You can share the room code instead.");
+    }
   };
   const selectFiles = (files) => { if (files) Array.from(files).forEach((file) => void sendFile(file)); };
   const onDrop = (event) => { event.preventDefault(); setDragActive(false); selectFiles(event.dataTransfer.files); };
 
-  if (!checked || isLoading) return <AppShell centered><div className="ds-loading">Loading room...</div></AppShell>;
+  if (!checked || isLoading) return <AppShell centered><div className="ds-loading" role="status">Loading room…</div></AppShell>;
   if (!room || room.code !== code) return <AppShell><Header /><main className="ds-home-main ds-home-form"><div className="ds-form-view">
     <div className="ds-form-heading"><Clock3 className="ds-heading-icon" size={40} /><h1>Recover Room</h1><p>The creator can reopen this room before its recovery deadline.</p></div>
     <div className="ds-form-card"><label htmlFor="recovery-key">Recovery Key</label><input id="recovery-key" className="ds-field" type="password" value={keyInput} onChange={(event) => setKeyInput(event.target.value)} placeholder="Enter your recovery key" />
@@ -91,9 +96,9 @@ export function RoomPage() {
     <Header roomName={roomTitle} showOnline={active} onlineCount={room.participants.filter((person) => person.isOnline).length} rightSlot={!active && <span className="ds-status">Read-only recovery</span>} />
     <main className="ds-dashboard">
       <aside className="ds-sidebar">
-        <div className="ds-mobile-room-title"><strong>{roomTitle}</strong><span>{room.code}</span></div>
-        <nav className="ds-sidebar-nav" aria-label="Room sections">{sections.map(({ id, label, icon: Icon }) => <button key={id} className={`ds-sidebar-link ${section === id ? "selected" : ""}`} onClick={() => setSection(id)}><Icon size={17} /><span>{label}</span>{id === "files" && files.length > 0 && <small>{files.length}</small>}</button>)}</nav>
-        <div className="ds-sidebar-bottom"><div className="ds-expiry-card"><span>Room {active ? "expires in" : "recoverable until"}</span><ExpiryTimer expiresAt={room.expiresAt} recoveryDeadline={room.recoveryDeadline} status={room.status} onExpire={() => void refreshRoom(code)} /></div><button className="ds-leave" onClick={() => { leaveRoom(); navigate("/"); }}><LogOut size={16} />Leave room</button></div>
+        <div className="ds-mobile-room-title"><strong>{roomTitle}</strong><span>Code <b>{room.code}</b></span></div>
+        <nav className="ds-sidebar-nav" aria-label="Room sections">{sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`ds-sidebar-link ${section === id ? "selected" : ""}`} aria-pressed={section === id} onClick={() => setSection(id)}><Icon size={17} aria-hidden="true" /><span>{label}</span>{id === "files" && files.length > 0 && <small>{files.length}</small>}</button>)}</nav>
+        <div className="ds-sidebar-bottom"><div className="ds-expiry-card"><ExpiryTimer expiresAt={room.expiresAt} recoveryDeadline={room.recoveryDeadline} status={room.status} onExpire={() => void refreshRoom(code)} /></div><button className="ds-leave" onClick={() => { leaveRoom(); navigate("/"); }}><LogOut size={16} />Leave room</button></div>
       </aside>
       <section className={`ds-workspace ${section === "chat" || section === "code" ? "ds-workspace-chat" : ""}`}>
         {!active && <div className="ds-recovery-banner"><Clock3 size={18} /><span>This room has expired. You can read and download until {room.recoveryDeadline?.toLocaleString()}. The creator can reopen it.</span></div>}

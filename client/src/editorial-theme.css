@@ -419,7 +419,7 @@ html:root .ds-room-shell .ds-workspace { flex: 1; min-height: 0; overflow-y: aut
 html:root .ds-room-shell .ds-workspace-chat { overflow: hidden; }
 html:root .ds-room-shell .ds-panel-header,
 html:root .ds-room-shell .ds-recovery-banner,
-html:root .ds-room-shell .ds-workspace-chat > .mt-4 { flex-shrink: 0; }
+html:root .ds-room-shell .ds-workspace-chat > .ds-composer { flex-shrink: 0; }
 html:root .ds-room-shell .ds-chat-content,
 html:root .ds-room-shell .ds-code-content,
 html:root .ds-room-shell .ds-chat-content > div,
@@ -544,4 +544,186 @@ html:root .ds-home-capabilities {
 @media (prefers-reduced-motion: reduce) {
   .ds-home-action { transition: none; }
   .ds-home-action:hover { transform: none; }
+}
+
+/* Room collaboration: make location and the next action obvious. */
+html:root .ds-mobile-room-title {
+  display: grid;
+  gap: 5px;
+  margin: 0 4px 22px;
+  padding: 2px 10px 18px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+html:root .ds-mobile-room-title strong {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:root .ds-mobile-room-title span { color: var(--text-secondary); font-size: 12px; }
+html:root .ds-mobile-room-title b { color: var(--color-accent); font: 700 13px var(--font-mono); letter-spacing: .06em; }
+html:root .ds-sidebar-link { transition: background-color .16s ease, color .16s ease; }
+html:root.dark .ds-sidebar-link.selected {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--teal-soft);
+}
+html:root .ds-sidebar-link:focus-visible,
+html:root .ds-leave:focus-visible,
+html:root .ds-outline-button:focus-visible,
+html:root .ds-composer button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+html:root .ds-expiry-card { margin-top: 16px; padding: 12px 14px; }
+html:root .ds-expiry-card > div, html:root .ds-expiry-card > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+html:root .ds-expiry-card .font-mono { font-variant-numeric: tabular-nums; }
+html:root .ds-leave { min-height: 44px; font-size: 13px; }
+html:root .ds-panel-header h1 { letter-spacing: -.035em; }
+html:root .ds-panel-header p { font-size: 14px; line-height: 1.5; }
+html:root .ds-outline-button { min-height: 44px; border-radius: 10px; font-size: 13px; }
+html:root .ds-activity-title {
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 650;
+}
+html:root .ds-activity-system {
+  max-width: 520px;
+  margin: 14px auto 0;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  text-align: center;
+}
+html:root .ds-activity-system p { margin: 0; font-size: 13px; line-height: 1.5; }
+html:root .ds-activity-empty {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  height: 100%;
+  color: var(--text-secondary);
+  text-align: center;
+}
+html:root .ds-activity-empty p { max-width: 38ch; font-size: 14px; line-height: 1.5; }
+
+html:root .ds-composer { position: relative; margin-top: 16px; }
+html:root .ds-composer-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+html:root .ds-composer-modes { display: flex; align-items: center; gap: 4px; }
+html:root .ds-composer-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+html:root .ds-composer-modes button:hover { color: var(--color-accent); background: var(--bg-elevated); }
+html:root .ds-composer-modes button.selected { color: var(--color-accent); background: var(--teal-soft); }
+html:root .ds-composer-hint { color: var(--text-secondary); font-size: 12px; }
+html:root .ds-composer-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 64px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+html:root .ds-composer-form:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--teal-soft); }
+html:root .ds-composer-icon, html:root .ds-composer-send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+html:root .ds-composer-icon { color: var(--text-secondary); background: transparent; }
+html:root .ds-composer-icon:hover { color: var(--color-accent); background: var(--bg-card); }
+html:root .ds-composer-form input, html:root .ds-composer-form textarea {
+  align-self: center;
+  min-width: 0;
+  flex: 1;
+  padding: 10px 6px;
+  border: 0;
+  outline: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+}
+html:root .ds-composer-form textarea { resize: vertical; font-family: var(--font-mono); font-size: 13px; }
+html:root .ds-composer-form input::placeholder, html:root .ds-composer-form textarea::placeholder { color: var(--text-secondary); }
+html:root .ds-composer-send { gap: 8px; padding: 0 16px; color: #fff; background: #08777b; font: inherit; font-size: 13px; font-weight: 700; }
+html:root .ds-composer-send:hover:not(:disabled) { background: #075e63; }
+html:root .ds-composer-send:disabled { cursor: not-allowed; opacity: .5; }
+html:root.dark .ds-composer-send { color: #142524; background: #71c9c6; }
+html:root.dark .ds-composer-send:hover:not(:disabled) { background: #91ddda; }
+html:root .ds-composer-feedback { margin: 9px 2px 0; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+html:root .ds-composer-feedback.error { color: #b33e36; }
+html:root.dark .ds-composer-feedback.error { color: #ffaaa3; }
+html:root .ds-composer-drop {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-accent);
+  border-radius: 14px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  html:root .ds-mobile-room-title { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; margin: 0 2px 8px; padding: 2px 8px 10px; }
+  html:root .ds-mobile-room-title strong { font-size: 15px; }
+  html:root .ds-sidebar-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; overflow: visible; }
+  html:root .ds-sidebar-link { min-width: 0; min-height: 58px; flex-direction: column; justify-content: center; gap: 4px; padding: 4px 2px; text-align: center; font-size: 11px; line-height: 1.2; }
+  html:root .ds-sidebar-link small { margin: 0; }
+  html:root .ds-sidebar-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  html:root .ds-expiry-card { flex: 1; margin: 0; padding: 8px 10px; }
+  html:root .ds-leave { width: auto; flex: none; }
+  html:root .ds-workspace { padding: 20px 16px 16px; }
+  html:root .ds-panel-header { margin-bottom: 18px; }
+  html:root .ds-panel-header h1 { font-size: 27px; }
+  html:root .ds-panel-header p { font-size: 13px; }
+  html:root .ds-composer-hint { display: none; }
+  html:root .ds-composer { margin-top: 10px; }
+  html:root .ds-composer-form { gap: 2px; padding: 6px; }
+  html:root .ds-composer-icon { min-width: 44px; }
+  html:root .ds-composer-send { min-width: 46px; padding: 0 12px; }
+  html:root .ds-composer-send span { display: none; }
+}
+@media (max-width: 390px) {
+  html:root .ds-mobile-room-title span { font-size: 11px; }
+  html:root .ds-composer-form input { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root .ds-sidebar-link, html:root .ds-composer-form { transition: none; }
 }

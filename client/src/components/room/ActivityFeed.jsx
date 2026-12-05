@@ -110,7 +110,7 @@ function ActivityRow({
   onDownload
 }) {
   if (item.type === "system") {
-    return /* @__PURE__ */ jsx("div", { className: "py-2 text-center", children: /* @__PURE__ */ jsx("p", { className: "text-sm", style: { color: "var(--text-muted)" }, children: item.content }) });
+    return /* @__PURE__ */ jsx("div", { className: "ds-activity-system", children: /* @__PURE__ */ jsx("p", { children: item.content }) });
   }
   if (item.type === "meeting") {
     return /* @__PURE__ */ jsx("div", { className: "py-2 text-center", children: /* @__PURE__ */ jsx("p", { className: "text-sm", style: { color: "var(--text-muted)" }, children: formatMeetingContent(item, selfParticipantId) }) });
@@ -206,16 +206,9 @@ function ActivityFeed({ activities, selfParticipantId, onDownload, title = "Acti
     if (feedRef.current) feedRef.current.scrollTop = feedRef.current.scrollHeight;
   }, [activities.length]);
   return /* @__PURE__ */ jsxs("div", { className: "flex min-h-0 flex-1 flex-col", children: [
-    /* @__PURE__ */ jsx(
-      "p",
-      {
-        className: "mb-4 text-[11px] font-semibold uppercase tracking-[0.2em]",
-        style: { color: "var(--text-muted)" },
-        children: title
-      }
-    ),
+    /* @__PURE__ */ jsx("p", { className: "ds-activity-title", children: title }),
     /* @__PURE__ */ jsxs("div", { ref: feedRef, className: "min-h-0 flex-1 space-y-3 overflow-y-auto pr-1", children: [
-      activities.length === 0 ? /* @__PURE__ */ jsx("div", { className: "flex h-full min-h-[160px] items-center justify-center", children: /* @__PURE__ */ jsx("p", { className: "text-center text-sm", style: { color: "var(--text-muted)" }, children: "Share text, links, files, clipboard, or code while you collaborate." }) }) : activities.map((item) => /* @__PURE__ */ jsx(ActivityRow, { item, selfParticipantId, onDownload }, item.id))
+      activities.length === 0 ? /* @__PURE__ */ jsx("div", { className: "ds-activity-empty", children: /* @__PURE__ */ jsx("p", { children: title === "Shared code" ? "No code shared yet. Choose Code below to add the first snippet." : "Nothing shared yet. Start with a message, link, or file." }) }) : activities.map((item) => /* @__PURE__ */ jsx(ActivityRow, { item, selfParticipantId, onDownload }, item.id))
     ] })
   ] });
 }
