@@ -6,6 +6,7 @@ import { Header } from "../components/layout/Header";
 import { ActivityFeed } from "../components/room/ActivityFeed";
 import { ExpiryTimer } from "../components/room/ExpiryTimer";
 import { MessageInput } from "../components/room/MessageInput";
+import { RoomCall } from "../components/room/RoomCall";
 import { RoomCodeDisplay } from "../components/room/RoomCodeDisplay";
 import { useRoom } from "../context/RoomContext";
 import { normalizeRoomCode } from "../utils/roomCode";
@@ -38,6 +39,7 @@ export function RoomPage() {
   const [confirmCode, setConfirmCode] = useState("");
   const [dragActive, setDragActive] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [callRequest, setCallRequest] = useState(0);
   const fileInputRef = useRef(null);
   const availableKey = keyInput.trim() || recoveryKey || recoveryKeyForCode(code);
   useEffect(() => {
@@ -93,7 +95,7 @@ export function RoomPage() {
   const codeItems = room.activities.filter((item) => item.type === "code");
   const roomTitle = room.name || `Room ${room.code}`;
   return <AppShell roomLayout>
-    <Header roomName={roomTitle} showOnline={active} onlineCount={room.participants.filter((person) => person.isOnline).length} rightSlot={!active && <span className="ds-status">Read-only recovery</span>} />
+    <Header roomName={roomTitle} showOnline={active} onlineCount={room.participants.filter((person) => person.isOnline).length} onVideoCall={active ? () => setCallRequest((count) => count + 1) : undefined} hideVideoCall={!active} rightSlot={!active && <span className="ds-status">Read-only recovery</span>} />
     <main className="ds-dashboard">
       <aside className="ds-sidebar">
         <div className="ds-mobile-room-title"><strong>{roomTitle}</strong><span>Code <b>{room.code}</b></span></div>
@@ -102,6 +104,7 @@ export function RoomPage() {
       </aside>
       <section className={`ds-workspace ${section === "chat" || section === "code" ? "ds-workspace-chat" : ""}`}>
         {!active && <div className="ds-recovery-banner"><Clock3 size={18} /><span>This room has expired. You can read and download until {room.recoveryDeadline?.toLocaleString()}. The creator can reopen it.</span></div>}
+        {active && <RoomCall room={room} participantId={participantId} requestCount={callRequest} />}
         {section === "chat" && <><div className="ds-panel-header"><div><h1>Chat</h1><p>Messages, links and shared activity in one place.</p></div><button className="ds-outline-button" onClick={copyInvite}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Copied" : "Invite"}</button></div><div className="ds-chat-content"><ActivityFeed activities={room.activities} selfParticipantId={participantId} onDownload={handleDownload} title="Conversation" /></div>{active && <MessageInput onSend={sendMessage} onSendClipboard={sendClipboard} onSendCode={sendCodeSnippet} onSendFile={sendFile} rateLimitHint={rateLimitHint} />}</>}
         {section === "files" && <><div className="ds-panel-header"><div><h1>Files</h1><p>{formatFileSize(room.storageBytes + room.reservedBytes)} of 2 GiB used or reserved</p></div>{active && <button className="ds-primary-button ds-upload-button" onClick={() => fileInputRef.current?.click()}><UploadCloud size={17} />Upload Files</button>}</div><input ref={fileInputRef} type="file" multiple hidden onChange={(event) => { selectFiles(event.target.files); event.target.value = ""; }} />{active && <div className={`ds-dropzone ${dragActive ? "dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={onDrop}><UploadCloud size={34} /><strong>Drag & drop files here</strong><span>or <button onClick={() => fileInputRef.current?.click()}>click to browse</button></span><small>Up to 500 MiB per file</small></div>}<div className="ds-file-table"><div className="ds-file-head"><span>Name</span><span>Size</span><span>Uploaded</span><span /></div>{files.length ? files.map((item) => <div className="ds-file-row" key={item.id}><div className="ds-file-name"><FileText size={18} /><span>{item.fileMeta.fileName}</span></div><span>{formatFileSize(item.fileMeta.fileSize)}</span><span>{formatTime(item.timestamp)}</span><button aria-label={`Download ${item.fileMeta.fileName}`} onClick={() => void handleDownload(item.fileMeta.transferId)}><Download size={18} /></button></div>) : <div className="ds-table-empty">No files shared yet.</div>}</div></>}
         {section === "code" && <><div className="ds-panel-header"><div><h1>Code Snippets</h1><p>Code shared by this room’s members.</p></div></div><div className="ds-code-content"><ActivityFeed activities={codeItems} selfParticipantId={participantId} title="Shared code" /></div>{active && <MessageInput onSend={sendMessage} onSendClipboard={sendClipboard} onSendCode={sendCodeSnippet} onSendFile={sendFile} rateLimitHint={rateLimitHint} />}</>}

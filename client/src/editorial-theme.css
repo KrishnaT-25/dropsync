@@ -727,3 +727,106 @@ html:root .ds-composer-drop {
 @media (prefers-reduced-motion: reduce) {
   html:root .ds-sidebar-link, html:root .ds-composer-form { transition: none; }
 }
+
+/* Room video stays alongside sharing tools. */
+html:root .ds-room-shell .ds-room-call { flex: none; }
+html:root .ds-room-call {
+  margin-bottom: 22px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+html:root .ds-room-call-heading,
+html:root .ds-room-call-actions,
+html:root .ds-room-call-controls { display: flex; align-items: center; gap: 10px; }
+html:root .ds-room-call-heading { justify-content: space-between; }
+html:root .ds-room-call-heading > div:first-child { display: grid; gap: 3px; min-width: 0; }
+html:root .ds-room-call-heading strong { font-size: 15px; line-height: 1.3; }
+html:root .ds-room-call-heading span { color: var(--text-secondary); font-size: 12px; line-height: 1.35; }
+html:root .ds-room-call button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+html:root .ds-room-call button:hover:not(:disabled) { border-color: var(--color-accent); }
+html:root .ds-room-call button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+html:root .ds-room-call button:disabled { cursor: not-allowed; opacity: .55; }
+html:root .ds-room-call button.primary { color: #fff; border-color: #08777b; background: #08777b; }
+html:root.dark .ds-room-call button.primary { color: #142524; border-color: #71c9c6; background: #71c9c6; }
+html:root .ds-room-call button.end { color: #b33e36; }
+html:root.dark .ds-room-call button.end { color: #ffaaa3; }
+html:root .ds-room-call-grid, html:root .ds-room-call-stage { margin-top: 13px; }
+html:root .ds-room-call-grid-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+html:root .ds-room-call-stage { display: grid; gap: 8px; }
+html:root .ds-room-call-strip { display: flex; gap: 8px; overflow-x: auto; }
+html:root .ds-room-call-strip .ds-room-call-tile { width: 150px; flex: none; }
+html:root .ds-room-call-tile {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #111817;
+}
+html:root .ds-room-call-tile.expanded { height: min(31vh, 280px); min-height: 170px; aspect-ratio: auto; }
+html:root .ds-room-call-tile video { width: 100%; height: 100%; object-fit: contain; }
+html:root .ds-room-call-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #c2c4bd; }
+html:root .ds-room-call-tile-footer {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  color: #fff;
+  background: rgba(0, 0, 0, .7);
+}
+html:root .ds-room-call-tile-footer span { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+html:root .ds-room-call .ds-room-call-tile-footer button { min-width: 36px; min-height: 36px; padding: 4px; color: #fff; border: 0; background: transparent; }
+html:root .ds-room-call .ds-room-call-tile-footer button:hover { background: rgba(255, 255, 255, .2); }
+html:root .ds-room-call-controls { flex-wrap: wrap; margin-top: 11px; }
+html:root .ds-room-call-error { margin: 10px 0 0; color: #b33e36; font-size: 12px; line-height: 1.5; }
+html:root.dark .ds-room-call-error { color: #ffaaa3; }
+@media (min-width: 901px) {
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) {
+    display: grid;
+    grid-template-columns: minmax(300px, .85fr) minmax(0, 1.15fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 24px;
+    overflow: hidden;
+  }
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) > .ds-room-call { grid-column: 1; grid-row: 1 / 4; margin: 0; overflow-y: auto; }
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) > .ds-panel-header { grid-column: 2; grid-row: 1; }
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) > .ds-chat-content,
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) > .ds-code-content { grid-column: 2; grid-row: 2; }
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) > .ds-composer { grid-column: 2; grid-row: 3; }
+}
+@media (max-width: 650px) {
+  html:root .ds-room-call { margin-bottom: 15px; padding: 10px; }
+  html:root .ds-room-call-heading { align-items: flex-start; }
+  html:root .ds-room-call-heading span { font-size: 11px; }
+  html:root .ds-room-call:has(.ds-room-call-stage) .ds-room-call-heading span { display: none; }
+  html:root .ds-room-call-actions { flex-wrap: wrap; justify-content: flex-end; }
+  html:root .ds-room-call button { min-height: 42px; }
+  html:root .ds-room-call-grid-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:root .ds-room-call-tile.expanded { height: min(18vh, 145px); min-height: 120px; }
+  html:root .ds-room-call-controls button span { display: none; }
+  html:root .ds-room-call-controls button.end { font-size: 11px; }
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) { overflow-y: auto; }
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) .ds-chat-content,
+  html:root .ds-workspace-chat:has(.ds-room-call-stage) .ds-code-content { flex: 1 0 80px; }
+}

@@ -10,6 +10,7 @@ import {
   clientIpFromSocket,
 } from '../services/rateLimit.js'
 import { roomStore } from '../store/roomStore.js'
+import { roomCallStore } from '../store/roomCallStore.js'
 import { waitingParticipants } from '../store/meetingStore.js'
 import type { ActivityItem, MeetingRecord } from '../types.js'
 import { toPublicRoom } from '../utils/publicRoom.js'
@@ -46,6 +47,16 @@ const fileSignalSchema = z.object({
   senderParticipantId: z.string().uuid(),
   payload: z.unknown(),
 })
+const callSignalSchema = z.object({
+  targetParticipantId: z.string().uuid(),
+  senderParticipantId: z.string().uuid(),
+  payload: z.unknown(),
+})
+const callMediaSchema = z.object({
+  isMuted: z.boolean().optional(),
+  isCameraOff: z.boolean().optional(),
+  isScreenSharing: z.boolean().optional(),
+}).strict()
 
 interface RoomSocketSession {
   code: string
@@ -84,9 +95,11 @@ export function createSocketServer(
     io.adapter(createAdapter(redisClients.redisPub, redisClients.redisSub))
   }
 
-  roomStore.setOnExpire((code) => {
+  roomStore.setOnExpire(async (code) => {
+    await roomCallStore.clear(code)
     io.to(code).emit('room-expired')
-    void io.in(code).socketsLeave(code)
+    io.to(code).emit('room-call-state', { active: false, startedBy: null, participants: [] })
+    await io.in(code).socketsLeave(code)
   })
 
   roomStore.startExpiryPoller()
@@ -138,9 +151,94 @@ export function createSocketServer(
         senderName: room.participants.find((person) => person.id === parsed.data.participantId)?.name ?? 'Guest' }
       await socket.join(code)
 
-      ack?.({ ok: true, room: toPublicRoom(room) })
+      const call = await roomCallStore.state(code)
+      ack?.({ ok: true, room: toPublicRoom(room), call })
+      socket.emit('room-call-state', call)
       socket.to(code).emit('room-state', toPublicRoom(room))
     })
+
+    const publishCallState = async (code: string) => {
+      const state = await roomCallStore.state(code)
+      io.to(code).emit('room-call-state', state)
+      return state
+    }
+
+    socket.on('room-call-get', async (_payload, ack) => {
+      if (!roomSession) { ack?.({ ok: false, error: 'Not in a room' }); return }
+      ack?.({ ok: true, call: await roomCallStore.state(roomSession.code) })
+    })
+
+    socket.on('room-call-start', async (_payload, ack) => {
+      if (!roomSession) { ack?.({ ok: false, error: 'Not in a room' }); return }
+      const room = await roomStore.getRoom(roomSession.code, false)
+      if (!room) { ack?.({ ok: false, error: 'Room expired or unavailable' }); return }
+      const state = await roomCallStore.start(roomSession.code, roomSession.participantId, room.expiresAt)
+      if (!state.active) { ack?.({ ok: false, error: 'Room expired or unavailable' }); return }
+      ack?.({ ok: true, call: state })
+      io.to(roomSession.code).emit('room-call-state', state)
+    })
+
+    socket.on('room-call-join', async (_payload, ack) => {
+      if (!roomSession) { ack?.({ ok: false, error: 'Not in a room' }); return }
+      if (!(await roomStore.getRoom(roomSession.code, false))) {
+        ack?.({ ok: false, error: 'Room expired or unavailable' }); return
+      }
+      const result = await roomCallStore.join(roomSession.code, roomSession.participantId)
+      if (result !== 'joined') {
+        ack?.({ ok: false, error: result === 'full' ? 'This call supports at most 6 participants.' : 'Call has ended' })
+        return
+      }
+      const state = await publishCallState(roomSession.code)
+      ack?.({ ok: true, call: state })
+    })
+
+    socket.on('room-call-leave', async (_payload, ack) => {
+      if (!roomSession) { ack?.({ ok: false, error: 'Not in a room' }); return }
+      await roomCallStore.leave(roomSession.code, roomSession.participantId)
+      const state = await publishCallState(roomSession.code)
+      ack?.({ ok: true, call: state })
+    })
+
+    socket.on('room-call-end', async (_payload, ack) => {
+      if (!roomSession) { ack?.({ ok: false, error: 'Not in a room' }); return }
+      const call = await roomCallStore.state(roomSession.code)
+      const room = await roomStore.getRoom(roomSession.code, false)
+      const starterOnline = room?.participants.some((person) => person.id === call.startedBy && person.socketId)
+      if (!call.active || (call.startedBy !== roomSession.participantId && starterOnline)) {
+        ack?.({ ok: false, error: 'Only the call starter can end it while they are online' }); return
+      }
+      const ended = await roomCallStore.end(roomSession.code, call.startedBy!)
+      if (!ended) { ack?.({ ok: false, error: 'Call has already ended' }); return }
+      const state = await publishCallState(roomSession.code)
+      ack?.({ ok: true, call: state })
+    })
+
+    socket.on('room-call-media', async (payload) => {
+      if (!roomSession || !(await roomCallStore.isParticipant(roomSession.code, roomSession.participantId))) return
+      const parsed = callMediaSchema.safeParse(payload)
+      if (!parsed.success) return
+      socket.to(roomSession.code).emit('room-call-media', {
+        participantId: roomSession.participantId, ...parsed.data,
+      })
+    })
+
+    const relayCallSignal = async (
+      event: 'room-call-offer' | 'room-call-answer' | 'room-call-ice-candidate',
+      payload: unknown,
+    ) => {
+      if (!roomSession) return
+      const parsed = callSignalSchema.safeParse(payload)
+      if (!parsed.success || parsed.data.senderParticipantId !== roomSession.participantId) return
+      const { code, participantId } = roomSession
+      if (!(await roomCallStore.isParticipant(code, participantId))
+        || !(await roomCallStore.isParticipant(code, parsed.data.targetParticipantId))) return
+      const room = await roomStore.getRoom(code, false)
+      const target = room?.participants.find((person) => person.id === parsed.data.targetParticipantId)
+      if (target?.socketId) io.to(target.socketId).emit(event, parsed.data)
+    }
+    socket.on('room-call-offer', (payload) => { void relayCallSignal('room-call-offer', payload) })
+    socket.on('room-call-answer', (payload) => { void relayCallSignal('room-call-answer', payload) })
+    socket.on('room-call-ice-candidate', (payload) => { void relayCallSignal('room-call-ice-candidate', payload) })
 
     socket.on('activity', async (payload, ack) => {
       if (!roomSession) {
@@ -244,6 +342,10 @@ export function createSocketServer(
       if (!roomSession) return
 
       const { code, participantId } = roomSession
+      const call = await roomCallStore.state(code)
+      if (call.startedBy === participantId) await roomCallStore.end(code, participantId)
+      else await roomCallStore.leave(code, participantId)
+      await publishCallState(code)
       await roomStore.unbindSocket(code, participantId, socket.id)
       await socket.leave(code)
       const room = await roomStore.getRoom(code)
@@ -258,6 +360,8 @@ export function createSocketServer(
         if (!roomSession) return
 
         const { code, participantId } = roomSession
+        await roomCallStore.leave(code, participantId)
+        await publishCallState(code)
         const room = await roomStore.unbindSocket(code, participantId, socket.id)
         if (room) {
           io.to(code).emit('room-state', toPublicRoom(room))

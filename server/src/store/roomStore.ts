@@ -23,10 +23,10 @@ function activity(type: ActivityItem['type'], content: string, sender?: string, 
 }
 
 export class RoomStore {
-  private onExpire?: (code: string) => void
+  private onExpire?: (code: string) => void | Promise<void>
   private poller: NodeJS.Timeout | null = null
 
-  setOnExpire(handler: (code: string) => void) { this.onExpire = handler }
+  setOnExpire(handler: (code: string) => void | Promise<void>) { this.onExpire = handler }
 
   startExpiryPoller(intervalMs = 1000): void {
     if (this.poller) return
@@ -227,7 +227,7 @@ export class RoomStore {
     )
     await getRedis().zrem(EXPIRIES_KEY, normalized)
     await getRedis().del(`room:data:${normalized}`)
-    if (updated) this.onExpire?.(normalized)
+    if (updated) await this.onExpire?.(normalized)
   }
 
   async reopen(code: string, recoveryKey: string): Promise<{ room: RoomRecord; participantId: string; accessToken: string } | null> {
@@ -260,7 +260,7 @@ export class RoomStore {
     )
     await getRedis().zrem(EXPIRIES_KEY, normalized)
     await getRedis().del(`room:data:${normalized}`)
-    this.onExpire?.(normalized)
+    await this.onExpire?.(normalized)
   }
 }
 
