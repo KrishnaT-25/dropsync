@@ -36,11 +36,20 @@ test("room members can call, expand video, keep sharing, and end without losing 
     await host.getByRole("button", { name: "Start or open room video call" }).click();
     await expect(host).toHaveURL(new RegExp(`/room/${code}$`));
     await expect(other.getByRole("button", { name: "Join call" })).toBeVisible();
+    await other.getByRole("textbox", { name: "Message to room" }).fill("Sharing before joining video");
+    await other.getByRole("button", { name: "Send message" }).click();
+    await expect(host.getByText("Sharing before joining video")).toBeVisible();
     await other.getByRole("button", { name: "Join call" }).click();
     await expect(host.getByRole("button", { name: "Expand Guest video" })).toBeVisible();
     await expect.poll(async () => host.locator('video[aria-label="Guest video"]').evaluate(
       (video) => Boolean(video.srcObject?.getTracks().length),
     ), { timeout: 20000 }).toBe(true);
+    await host.getByRole("button", { name: "Mute microphone" }).click();
+    await expect(other.getByText("Host · muted")).toBeVisible();
+    await host.getByRole("button", { name: "Unmute microphone" }).click();
+    await host.getByRole("button", { name: "Turn camera off" }).click();
+    await expect(other.locator('video[aria-label="Host video"]')).toBeHidden();
+    await host.getByRole("button", { name: "Turn camera on" }).click();
 
     await host.getByRole("button", { name: "Expand Guest video" }).click();
     await expect(host.getByRole("button", { name: "Collapse Guest video" })).toBeVisible();
@@ -53,6 +62,13 @@ test("room members can call, expand video, keep sharing, and end without losing 
     await expect(host.getByRole("button", { name: "Collapse Guest video" })).toBeVisible();
     await host.getByRole("button", { name: "Chat", exact: true }).click();
     await expect(host.getByText("Still sharing during the call")).toBeVisible();
+    await other.getByRole("button", { name: "Leave call" }).click();
+    await expect(other.getByRole("button", { name: "Join call" })).toBeVisible();
+    await other.getByRole("textbox", { name: "Message to room" }).fill("Room works after leaving video");
+    await other.getByRole("button", { name: "Send message" }).click();
+    await expect(host.getByText("Room works after leaving video")).toBeVisible();
+    await other.getByRole("button", { name: "Join call" }).click();
+    await expect(host.getByRole("button", { name: "Expand Guest video" })).toBeVisible();
 
     await host.setViewportSize({ width: 390, height: 844 });
     await host.getByRole("textbox", { name: "Message to room" }).scrollIntoViewIfNeeded();

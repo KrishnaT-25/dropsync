@@ -102,6 +102,10 @@ export function RoomCall({ room, participantId, requestCount }) {
     });
   }, [call.active, call.participants, joined, participantId]);
 
+  useEffect(() => {
+    if (expandedId && !call.participants.includes(expandedId)) setExpandedId(null);
+  }, [call.participants, expandedId]);
+
   const joinCall = useCallback(async () => {
     if (joinedRef.current) return;
     setBusy(true);

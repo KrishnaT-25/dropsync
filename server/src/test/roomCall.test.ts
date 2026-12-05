@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { roomCallStore } from '../store/roomCallStore.js'
+import { roomStore } from '../store/roomStore.js'
+import { DurableRoom } from '../models/DurableRoom.js'
 import {
   connectClient, flushRateLimitKeys, startTestServer, stopTestServer, waitConnected,
   type TestHarness,
@@ -90,6 +92,19 @@ describe('room-scoped video calls', () => {
     const deleted = await h.agent.delete(`/api/rooms/${code}`).send({ recoveryKey: created.body.recoveryKey })
     expect(deleted.status).toBe(202)
     expect((await roomCallStore.state(code)).active).toBe(false)
+  })
+
+  it('ends the call at room expiry while preserving read-only recovery', async () => {
+    const created = await h.agent.post('/api/rooms').send({ durationMinutes: 5 })
+    const code = created.body.room.code as string
+    await roomCallStore.start(code, created.body.participantId, created.body.room.expiresAt)
+    await DurableRoom.updateOne({ code }, { $set: { expiresAt: new Date(Date.now() - 1000) } })
+    await roomStore.expireRoom(code)
+    expect((await roomCallStore.state(code)).active).toBe(false)
+    const recovered = await h.agent.get(`/api/rooms/${code}`)
+      .set('Authorization', `Bearer ${created.body.accessToken}`)
+    expect(recovered.status).toBe(200)
+    expect(recovered.body.room.status).toBe('expired_recoverable')
   })
 
   it('routes signaling only to a participant in the same active call', async () => {
